@@ -106,8 +106,12 @@ Leader key is mapped to **`Space`** (`<Space>`).
 ### Terminal Tabs
 | Keymap | Action |
 | :--- | :--- |
-| `<leader>h` | Toggle horizontal terminal split (supports numbered tabs) |
-| `<leader>v` | Toggle vertical terminal split (supports numbered tabs) |
+| `<A-h>n` / `<leader>th` | Create new horizontal terminal tab |
+| `<A-H>` | Toggle horizontal terminal window (show / hide) |
+| `<A-h>[1-9,0]` / `<A-H>[1-9,0]` | Switch to horizontal tab 1–10 |
+| `<A-k>n` / `<A-v>n` / `<leader>tv` | Create new vertical terminal tab |
+| `<A-K>` / `<A-V>` | Toggle vertical terminal window (show / hide) |
+| `<A-k>[1-9,0]` / `<A-v>[1-9,0]` | Switch to vertical tab 1–10 |
 
 ### LSP & Code Intelligence
 | Keymap | Action |
