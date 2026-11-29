@@ -74,20 +74,10 @@ local function create_term_buf(direction, idx)
   return buf
 end
 
-M.toggle_tab = function(direction, idx)
-  idx = tonumber(idx) or (vim.v.count > 0 and vim.v.count or 1)
+local function open_or_focus_win(direction)
   local slot = state[direction]
   local win_valid = slot.win and vim.api.nvim_win_is_valid(slot.win)
-  local cur_win = vim.api.nvim_get_current_win()
 
-  -- If window is open and focused on the SAME tab -> Toggle close
-  if win_valid and cur_win == slot.win and slot.active_idx == idx then
-    pcall(vim.api.nvim_win_close, slot.win, true)
-    slot.win = nil
-    return
-  end
-
-  -- If window is not valid/open, open it
   if not win_valid then
     if direction == "sp" then
       vim.cmd("botright sp")
@@ -109,12 +99,81 @@ M.toggle_tab = function(direction, idx)
     vim.wo[slot.win].relativenumber = false
     vim.wo[slot.win].signcolumn = "no"
     vim.wo[slot.win].foldcolumn = "0"
+    vim.wo[slot.win].wrap = false
     vim.wo[slot.win].winfixheight = (direction == "sp")
     vim.wo[slot.win].winfixwidth = (direction == "vsp")
   else
-    -- Window already open, focus it
     vim.api.nvim_set_current_win(slot.win)
   end
+  return slot.win
+end
+
+-- Create a brand new terminal tab
+M.new_tab = function(direction)
+  local slot = state[direction]
+  open_or_focus_win(direction)
+
+  -- Find the lowest unused tab index >= 1
+  local new_idx = 1
+  while slot.tabs[new_idx] and slot.tabs[new_idx].buf and vim.api.nvim_buf_is_valid(slot.tabs[new_idx].buf) do
+    new_idx = new_idx + 1
+  end
+
+  local buf = create_term_buf(direction, new_idx)
+  vim.api.nvim_win_set_buf(slot.win, buf)
+  vim.fn.termopen(get_shell())
+  slot.tabs[new_idx] = { buf = buf }
+  slot.active_idx = new_idx
+
+  update_winbar(direction)
+  vim.cmd("startinsert")
+end
+
+-- Toggle show/hide for the terminal split window
+M.toggle = function(direction)
+  local slot = state[direction]
+  local win_valid = slot.win and vim.api.nvim_win_is_valid(slot.win)
+  local cur_win = vim.api.nvim_get_current_win()
+
+  -- If terminal window is open and currently focused -> hide/close it
+  if win_valid and cur_win == slot.win then
+    pcall(vim.api.nvim_win_close, slot.win, true)
+    slot.win = nil
+    return
+  end
+
+  -- If terminal window is open but unfocused -> focus it
+  if win_valid then
+    vim.api.nvim_set_current_win(slot.win)
+    vim.cmd("startinsert")
+    return
+  end
+
+  -- If terminal window is closed -> restore it on the last active tab (or tab 1)
+  local target_idx = slot.active_idx or 1
+  local tab = slot.tabs[target_idx]
+  if not tab or not tab.buf or not vim.api.nvim_buf_is_valid(tab.buf) then
+    -- Find any existing valid tab
+    target_idx = next(slot.tabs) or 1
+  end
+
+  M.toggle_tab(direction, target_idx)
+end
+
+M.toggle_tab = function(direction, idx)
+  idx = tonumber(idx) or (vim.v.count > 0 and vim.v.count or 1)
+  local slot = state[direction]
+  local win_valid = slot.win and vim.api.nvim_win_is_valid(slot.win)
+  local cur_win = vim.api.nvim_get_current_win()
+
+  -- If window is open and focused on the SAME tab -> Toggle close
+  if win_valid and cur_win == slot.win and slot.active_idx == idx then
+    pcall(vim.api.nvim_win_close, slot.win, true)
+    slot.win = nil
+    return
+  end
+
+  open_or_focus_win(direction)
 
   -- Ensure buffer for requested tab exists
   local tab = slot.tabs[idx]
