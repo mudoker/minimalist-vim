@@ -33,56 +33,110 @@ map("n", "<leader>dl", vim.diagnostic.setloclist, { desc = "LSP diagnostics in l
 map("n", "<leader>qf", vim.diagnostic.setqflist, { desc = "LSP diagnostics in quickfix" })
 
 -- Multi-tab terminal splits:
--- Horizontal: Alt+Shift+h (<A-H>) defaults to tab 1, <A-H>[0-9] switches/creates tab
--- Vertical:   Alt+Shift+k (<A-K>) defaults to tab 1, <A-K>[0-9] switches/creates tab
+-- NEW terminal tab:    Alt+h n (<A-h>n) for horizontal, Alt+k n / Alt+v n (<A-k>n / <A-v>n) for vertical
+-- TOGGLE show/hide:    Alt+Shift+h (<A-H>) for horizontal, Alt+Shift+k / Alt+Shift+v (<A-K> / <A-V>) for vertical
+-- SWITCH/CREATE tab N: Alt+h[0-9] or Alt+H[0-9], Alt+k[0-9] or Alt+K[0-9], Alt+v[0-9] or Alt+V[0-9]
 local term_tabs = require "configs.term_tabs"
 
--- Unmap lowercase Alt+h and Alt+k to free them up completely
-pcall(vim.keymap.del, "n", "<A-h>")
-pcall(vim.keymap.del, "t", "<A-h>")
-pcall(vim.keymap.del, "n", "<A-k>")
-pcall(vim.keymap.del, "t", "<A-k>")
+-- Unmap sole Alt+h, Alt+k, Alt+v to prevent delay/conflict with Alt+h n and Alt+h [0-9]
+for _, mode in ipairs({ "n", "t", "i" }) do
+  pcall(vim.keymap.del, mode, "<A-h>")
+  pcall(vim.keymap.del, mode, "<A-k>")
+  pcall(vim.keymap.del, mode, "<A-v>")
+end
 
--- Horizontal terminals: <A-H> (Alt+Shift+h)
-map({ "n", "t" }, "<A-H>", function()
-  term_tabs.toggle_tab("sp", vim.v.count > 0 and vim.v.count or 1)
-end, { desc = "Toggle horizontal terminal tab 1" })
+-- Horizontal terminals:
+-- <A-h>n creates a NEW terminal tab (or opens if closed)
+map({ "n", "t", "i" }, "<A-h>n", function()
+  term_tabs.new_tab("sp")
+end, { desc = "Create new horizontal terminal tab" })
 
+-- <A-H> (Alt+Shift+h) toggles show / hide
+map({ "n", "t", "i" }, "<A-H>", function()
+  term_tabs.toggle("sp")
+end, { desc = "Toggle horizontal terminal window" })
+
+-- Numbered horizontal tabs (1-10)
 for i = 1, 9 do
+  map({ "n", "t" }, "<A-h>" .. i, function()
+    term_tabs.toggle_tab("sp", i)
+  end, { desc = "Horizontal terminal tab " .. i })
+
   map({ "n", "t" }, "<A-H>" .. i, function()
     term_tabs.toggle_tab("sp", i)
   end, { desc = "Horizontal terminal tab " .. i })
 end
 
+map({ "n", "t" }, "<A-h>0", function()
+  term_tabs.toggle_tab("sp", 10)
+end, { desc = "Horizontal terminal tab 10" })
+
 map({ "n", "t" }, "<A-H>0", function()
   term_tabs.toggle_tab("sp", 10)
 end, { desc = "Horizontal terminal tab 10" })
 
--- Vertical terminals: <A-K> (Alt+Shift+k)
-map({ "n", "t" }, "<A-K>", function()
-  term_tabs.toggle_tab("vsp", vim.v.count > 0 and vim.v.count or 1)
-end, { desc = "Toggle vertical terminal tab 1" })
+-- Vertical terminals:
+-- <A-k>n and <A-v>n create a NEW terminal tab (or open if closed)
+map({ "n", "t", "i" }, "<A-k>n", function()
+  term_tabs.new_tab("vsp")
+end, { desc = "Create new vertical terminal tab" })
 
+map({ "n", "t", "i" }, "<A-v>n", function()
+  term_tabs.new_tab("vsp")
+end, { desc = "Create new vertical terminal tab" })
+
+-- <A-K> and <A-V> (Alt+Shift+k / Alt+Shift+v) toggle show / hide
+map({ "n", "t", "i" }, "<A-K>", function()
+  term_tabs.toggle("vsp")
+end, { desc = "Toggle vertical terminal window" })
+
+map({ "n", "t", "i" }, "<A-V>", function()
+  term_tabs.toggle("vsp")
+end, { desc = "Toggle vertical terminal window" })
+
+-- Numbered vertical tabs (1-10)
 for i = 1, 9 do
+  map({ "n", "t" }, "<A-k>" .. i, function()
+    term_tabs.toggle_tab("vsp", i)
+  end, { desc = "Vertical terminal tab " .. i })
+
   map({ "n", "t" }, "<A-K>" .. i, function()
     term_tabs.toggle_tab("vsp", i)
   end, { desc = "Vertical terminal tab " .. i })
+
+  map({ "n", "t" }, "<A-v>" .. i, function()
+    term_tabs.toggle_tab("vsp", i)
+  end, { desc = "Vertical terminal tab " .. i })
+
+  map({ "n", "t" }, "<A-V>" .. i, function()
+    term_tabs.toggle_tab("vsp", i)
+  end, { desc = "Vertical terminal tab " .. i })
 end
+
+map({ "n", "t" }, "<A-k>0", function()
+  term_tabs.toggle_tab("vsp", 10)
+end, { desc = "Vertical terminal tab 10" })
 
 map({ "n", "t" }, "<A-K>0", function()
   term_tabs.toggle_tab("vsp", 10)
 end, { desc = "Vertical terminal tab 10" })
 
--- Vertical alias: <A-V> (Alt+Shift+v)
-map({ "n", "t" }, "<A-V>", function()
-  term_tabs.toggle_tab("vsp", vim.v.count > 0 and vim.v.count or 1)
-end, { desc = "Toggle vertical terminal tab 1" })
+map({ "n", "t" }, "<A-v>0", function()
+  term_tabs.toggle_tab("vsp", 10)
+end, { desc = "Vertical terminal tab 10" })
 
-for i = 1, 9 do
-  map({ "n", "t" }, "<A-V>" .. i, function()
-    term_tabs.toggle_tab("vsp", i)
-  end, { desc = "Vertical terminal tab " .. i })
-end
+map({ "n", "t" }, "<A-V>0", function()
+  term_tabs.toggle_tab("vsp", 10)
+end, { desc = "Vertical terminal tab 10" })
+
+-- Leader shortcuts for creating new terminals
+map("n", "<leader>th", function()
+  term_tabs.new_tab("sp")
+end, { desc = "New horizontal terminal tab" })
+
+map("n", "<leader>tv", function()
+  term_tabs.new_tab("vsp")
+end, { desc = "New vertical terminal tab" })
 
 -- ============================================================================
 -- Auto-Import & LSP Code Actions
